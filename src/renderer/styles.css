@@ -1183,6 +1183,33 @@ textarea:disabled {
   bottom: 302px;
 }
 
+.key-tooltip {
+  position: fixed;
+  left: 0;
+  top: 0;
+  z-index: 30;
+  max-width: min(720px, calc(100vw - 24px));
+  transform: translateY(4px);
+  border: 1px solid rgba(17, 24, 39, 0.16);
+  border-radius: var(--radius-sm);
+  background: #111827;
+  color: #f8fafc;
+  box-shadow: 0 16px 38px rgba(15, 23, 42, 0.24);
+  opacity: 0;
+  overflow-wrap: anywhere;
+  padding: 9px 11px;
+  pointer-events: none;
+  font-family: var(--mono);
+  font-size: 12px;
+  line-height: 1.45;
+  transition: opacity 100ms ease, transform 100ms ease;
+}
+
+.key-tooltip.visible {
+  transform: translateY(0);
+  opacity: 1;
+}
+
 .muted {
   color: var(--muted);
 }

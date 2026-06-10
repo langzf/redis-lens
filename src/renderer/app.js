@@ -133,7 +133,8 @@ const elements = {
   cancelStreamConsumerXBtn: document.querySelector("#cancelStreamConsumerXBtn"),
   cancelStreamConsumerBtn: document.querySelector("#cancelStreamConsumerBtn"),
   confirmStreamConsumerBtn: document.querySelector("#confirmStreamConsumerBtn"),
-  toast: document.querySelector("#toast")
+  toast: document.querySelector("#toast"),
+  keyTooltip: document.querySelector("#keyTooltip")
 };
 
 init();
@@ -182,6 +183,7 @@ function bindEvents() {
   elements.patternInput.addEventListener("keydown", (event) => {
     if (event.key === "Enter") scanKeys({ reset: true });
   });
+  elements.keyList.addEventListener("scroll", hideKeyTooltip);
 
   window.addEventListener("keydown", (event) => {
     if ((event.metaKey || event.ctrlKey) && event.key.toLowerCase() === "k") {
@@ -202,6 +204,8 @@ function bindEvents() {
       setSidebarCollapsed(!state.sidebarCollapsed);
     }
   });
+  window.addEventListener("resize", hideKeyTooltip);
+  window.addEventListener("blur", hideKeyTooltip);
 }
 
 async function loadConnections() {
@@ -344,6 +348,8 @@ function renderKeyspaceControls() {
 }
 
 function renderKeys() {
+  hideKeyTooltip();
+
   if (!state.connected) {
     elements.keyList.className = "key-list empty-panel";
     elements.keyList.textContent = "Add a connection, choose a DB, then scan keys.";
@@ -365,7 +371,7 @@ function renderKeys() {
     const active = item.key === state.selectedKey ? "active" : "";
     return `
       <div class="key-row ${active}" data-key="${escapeAttr(item.key)}" role="button" tabindex="0">
-        <span class="key-name">${escapeHtml(item.key)}</span>
+        <span class="key-name" data-full-key="${escapeAttr(item.key)}">${escapeHtml(item.key)}</span>
         <span><span class="type-pill ${escapeAttr(item.type)}">${escapeHtml(item.type)}</span></span>
         <span class="key-meta">${formatTtl(item.ttl)}</span>
         <span class="key-meta">${formatBytes(item.memory)}</span>
@@ -381,6 +387,11 @@ function renderKeys() {
       event.preventDefault();
       inspectKey(row.dataset.key);
     });
+  });
+
+  elements.keyList.querySelectorAll(".key-name[data-full-key]").forEach((name) => {
+    name.addEventListener("mouseenter", () => showKeyTooltip(name.dataset.fullKey, name));
+    name.addEventListener("mouseleave", hideKeyTooltip);
   });
 
   elements.keyList.querySelectorAll("[data-action='view-details']").forEach((button) => {
@@ -1160,6 +1171,49 @@ function showToast(message) {
   showToast.timer = window.setTimeout(() => {
     elements.toast.classList.remove("visible");
   }, 3200);
+}
+
+function showKeyTooltip(text, anchor) {
+  if (!text || !anchor) return;
+
+  elements.keyTooltip.textContent = text;
+  elements.keyTooltip.classList.add("visible");
+  elements.keyTooltip.setAttribute("aria-hidden", "false");
+  positionKeyTooltip(anchor);
+}
+
+function positionKeyTooltip(anchor) {
+  if (!elements.keyTooltip.classList.contains("visible")) return;
+
+  const margin = 12;
+  const gap = 8;
+  const anchorRect = anchor.getBoundingClientRect();
+  const containerRect = anchor.closest(".key-table-shell")?.getBoundingClientRect();
+  const rightLimit = Math.min(containerRect?.right || window.innerWidth, window.innerWidth - margin);
+  const availableWidth = Math.max(260, Math.min(640, rightLimit - anchorRect.left - margin));
+  elements.keyTooltip.style.maxWidth = `${availableWidth}px`;
+
+  const rect = elements.keyTooltip.getBoundingClientRect();
+  let left = anchorRect.left;
+  let top = anchorRect.bottom + gap;
+
+  if (left + rect.width > rightLimit) {
+    left = Math.max(margin, rightLimit - rect.width);
+  }
+  if (left < margin) {
+    left = margin;
+  }
+  if (top + rect.height + margin > window.innerHeight) {
+    top = Math.max(margin, anchorRect.top - rect.height - gap);
+  }
+
+  elements.keyTooltip.style.left = `${left}px`;
+  elements.keyTooltip.style.top = `${top}px`;
+}
+
+function hideKeyTooltip() {
+  elements.keyTooltip.classList.remove("visible");
+  elements.keyTooltip.setAttribute("aria-hidden", "true");
 }
 
 function formatNumber(value) {
