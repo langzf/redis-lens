@@ -1,0 +1,278 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>Redis Lens</title>
+    <link rel="stylesheet" href="./styles.css" />
+  </head>
+  <body>
+    <div class="app-shell" id="appShell">
+      <aside class="sidebar">
+        <header class="brand">
+          <img class="brand-mark" src="./assets/redis-lens-icon.svg" alt="" />
+          <div class="brand-copy">
+            <h1>Redis Lens</h1>
+            <p>Keyspace explorer</p>
+          </div>
+          <button id="sidebarToggleBtn" class="collapse-button" type="button" title="Collapse sidebar" aria-label="Collapse sidebar">
+            <svg viewBox="0 0 24 24" aria-hidden="true">
+              <path d="M14.5 6.5 9 12l5.5 5.5" />
+            </svg>
+          </button>
+        </header>
+
+        <section class="panel-section">
+          <div class="section-title">
+            <span>Connections</span>
+            <button id="addConnectionBtn" class="icon-button" type="button" title="Add connection" aria-label="Add connection">
+              <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 5v14M5 12h14" /></svg>
+            </button>
+          </div>
+          <div id="connectionList" class="connection-list"></div>
+        </section>
+
+        <section class="panel-section db-section">
+          <div class="section-title">
+            <span>Databases</span>
+            <button id="refreshDbsBtn" class="icon-button" type="button" title="Refresh databases" aria-label="Refresh databases">
+              <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M20 12a8 8 0 1 1-2.34-5.66M20 4v6h-6" /></svg>
+            </button>
+          </div>
+          <div id="dbList" class="db-list empty-panel">
+            Connect to Redis to see DBs.
+          </div>
+        </section>
+      </aside>
+
+      <section class="workspace">
+        <main class="keyspace-pane">
+          <header class="toolbar">
+            <div>
+              <h2>Keyspace</h2>
+              <p id="keyspaceSubtitle">No active connection</p>
+            </div>
+            <div class="toolbar-actions">
+              <button id="createKeyBtn" class="primary-button" type="button" disabled>Create key</button>
+              <button id="refreshKeysBtn" class="secondary-button" type="button" disabled>Refresh</button>
+            </div>
+          </header>
+
+          <section class="search-bar" aria-label="Key filters">
+            <label class="search-input">
+              <span>Pattern</span>
+              <input id="patternInput" type="search" value="*" placeholder="user:*" autocomplete="off" />
+            </label>
+            <label class="select-input">
+              <span>Type</span>
+              <select id="typeFilter">
+                <option value="all">All</option>
+                <option value="string">String</option>
+                <option value="hash">Hash</option>
+                <option value="list">List</option>
+                <option value="set">Set</option>
+                <option value="zset">ZSet</option>
+                <option value="stream">Stream</option>
+              </select>
+            </label>
+            <button id="scanBtn" class="primary-button" type="button" disabled>Scan</button>
+          </section>
+
+          <section class="key-table-shell">
+            <div class="key-table-header">
+              <span>Key</span>
+              <span>Type</span>
+              <span>TTL</span>
+              <span>Memory</span>
+              <span>Details</span>
+            </div>
+            <div id="keyList" class="key-list empty-panel">
+              Add a connection, choose a DB, then scan keys.
+            </div>
+          </section>
+
+          <footer class="key-footer">
+            <span id="scanStatus">0 keys loaded</span>
+            <button id="loadMoreBtn" class="secondary-button" type="button" disabled>Load more</button>
+          </footer>
+        </main>
+
+        <aside class="inspector-pane">
+          <section id="inspector" class="inspector empty-panel">
+            Select a key to inspect its value.
+          </section>
+        </aside>
+      </section>
+
+      <section class="workbench" id="workbench">
+        <button id="toggleWorkbenchBtn" class="workbench-tab" type="button" aria-expanded="false" title="Show workbench" aria-label="Show workbench">
+          <span class="workbench-title">Workbench</span>
+          <span id="workbenchSummary" class="workbench-summary">No active connection</span>
+          <span id="workbenchToggleLabel" class="workbench-toggle-label">Open</span>
+          <svg class="workbench-toggle-icon" viewBox="0 0 24 24" aria-hidden="true">
+            <path d="m6 9 6 6 6-6" />
+          </svg>
+        </button>
+        <div class="workbench-body">
+          <div class="command-row">
+            <input id="commandInput" type="text" placeholder='GET "user:1"' autocomplete="off" disabled />
+            <button id="runCommandBtn" class="primary-button" type="button" disabled>Run</button>
+            <button id="clearWorkbenchBtn" class="icon-button" type="button" title="Clear output" aria-label="Clear output">
+              <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 7h16M10 11v6M14 11v6M6 7l1 14h10l1-14M9 7V4h6v3" /></svg>
+            </button>
+          </div>
+          <pre id="commandOutput" class="command-output">Workbench output appears here.</pre>
+        </div>
+      </section>
+    </div>
+
+    <dialog id="connectionDialog" class="modal">
+      <form id="connectionForm" method="dialog">
+        <header class="modal-header">
+          <h2 id="connectionDialogTitle">Add connection</h2>
+          <button class="icon-button" value="cancel" type="submit" aria-label="Close">
+            <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 6l12 12M18 6 6 18" /></svg>
+          </button>
+        </header>
+
+        <input id="connectionId" type="hidden" />
+        <div class="form-grid">
+          <label>
+            <span>Name</span>
+            <input id="connectionName" type="text" placeholder="Local Redis" required />
+          </label>
+          <label>
+            <span>Host</span>
+            <input id="connectionHost" type="text" value="127.0.0.1" required />
+          </label>
+          <label>
+            <span>Port</span>
+            <input id="connectionPort" type="number" value="6379" min="1" max="65535" required />
+          </label>
+          <label>
+            <span>Default DB</span>
+            <input id="connectionDb" type="number" value="0" min="0" />
+          </label>
+          <label>
+            <span>Username</span>
+            <input id="connectionUsername" type="text" autocomplete="username" />
+          </label>
+          <label>
+            <span>Password</span>
+            <input id="connectionPassword" type="password" autocomplete="current-password" />
+          </label>
+        </div>
+
+        <div class="toggle-row">
+          <label class="checkbox-label">
+            <input id="connectionTls" type="checkbox" />
+            <span>Use TLS</span>
+          </label>
+          <label class="checkbox-label">
+            <input id="connectionReadOnly" type="checkbox" />
+            <span>Read-only mode</span>
+          </label>
+        </div>
+
+        <footer class="modal-actions">
+          <button id="testConnectionBtn" class="secondary-button" type="button">Test</button>
+          <div class="modal-action-spacer"></div>
+          <button class="secondary-button" value="cancel" type="submit">Cancel</button>
+          <button id="saveConnectionBtn" class="primary-button" type="button">Save</button>
+        </footer>
+      </form>
+    </dialog>
+
+    <dialog id="createKeyDialog" class="modal">
+      <form id="createKeyForm" method="dialog">
+        <header class="modal-header">
+          <h2>Create string key</h2>
+          <button id="closeCreateKeyBtn" class="icon-button" type="button" aria-label="Close">
+            <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 6l12 12M18 6 6 18" /></svg>
+          </button>
+        </header>
+        <label>
+          <span>Key</span>
+          <input id="newKeyName" type="text" placeholder="cache:user:1" required />
+        </label>
+        <label>
+          <span>Value</span>
+          <textarea id="newKeyValue" rows="8" placeholder='{"name":"Ada"}'></textarea>
+        </label>
+        <label>
+          <span>TTL seconds</span>
+          <input id="newKeyTtl" type="number" min="0" value="0" />
+        </label>
+        <footer class="modal-actions">
+          <div class="modal-action-spacer"></div>
+          <button id="cancelCreateKeyBtn" class="secondary-button" type="button">Cancel</button>
+          <button id="saveNewKeyBtn" class="primary-button" type="button">Create</button>
+        </footer>
+      </form>
+    </dialog>
+
+    <dialog id="deleteKeyDialog" class="modal danger-modal">
+      <form method="dialog">
+        <header class="modal-header">
+          <h2>Delete key</h2>
+          <button id="cancelDeleteKeyXBtn" class="icon-button" type="button" aria-label="Close">
+            <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 6l12 12M18 6 6 18" /></svg>
+          </button>
+        </header>
+        <div class="delete-copy">
+          <p>This key will be removed from the active Redis DB.</p>
+          <code id="deleteKeyName" class="delete-key-name"></code>
+        </div>
+        <footer class="modal-actions">
+          <div class="modal-action-spacer"></div>
+          <button id="cancelDeleteKeyBtn" class="secondary-button" type="button">Cancel</button>
+          <button id="confirmDeleteKeyBtn" class="danger-button" type="button">Delete</button>
+        </footer>
+      </form>
+    </dialog>
+
+    <dialog id="streamConsumerDialog" class="modal danger-modal">
+      <form method="dialog">
+        <header class="modal-header">
+          <h2>Clean consumer</h2>
+          <button id="cancelStreamConsumerXBtn" class="icon-button" type="button" aria-label="Close">
+            <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 6l12 12M18 6 6 18" /></svg>
+          </button>
+        </header>
+        <div class="delete-copy">
+          <p>This removes the consumer from its stream group and clears its pending ownership.</p>
+          <dl class="confirm-details">
+            <div>
+              <dt>Key</dt>
+              <dd id="streamConsumerKey"></dd>
+            </div>
+            <div>
+              <dt>Group</dt>
+              <dd id="streamConsumerGroup"></dd>
+            </div>
+            <div>
+              <dt>Consumer</dt>
+              <dd id="streamConsumerName"></dd>
+            </div>
+            <div>
+              <dt>Pending</dt>
+              <dd id="streamConsumerPending"></dd>
+            </div>
+            <div>
+              <dt>Idle</dt>
+              <dd id="streamConsumerIdle"></dd>
+            </div>
+          </dl>
+        </div>
+        <footer class="modal-actions">
+          <div class="modal-action-spacer"></div>
+          <button id="cancelStreamConsumerBtn" class="secondary-button" type="button">Cancel</button>
+          <button id="confirmStreamConsumerBtn" class="danger-button" type="button">Clean</button>
+        </footer>
+      </form>
+    </dialog>
+
+    <div id="toast" class="toast" role="status" aria-live="polite"></div>
+    <script src="./app.js"></script>
+  </body>
+</html>

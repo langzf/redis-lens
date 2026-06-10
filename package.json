@@ -1,0 +1,52 @@
+{
+  "name": "redis-lens",
+  "version": "0.1.0",
+  "description": "A clean Redis desktop client for macOS.",
+  "author": "langzf",
+  "license": "MIT",
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/langzf/redis-lens.git"
+  },
+  "homepage": "https://github.com/langzf/redis-lens#readme",
+  "bugs": {
+    "url": "https://github.com/langzf/redis-lens/issues"
+  },
+  "keywords": [
+    "redis",
+    "tauri",
+    "macos",
+    "desktop",
+    "client"
+  ],
+  "files": [
+    "LICENSE",
+    "README.md",
+    "src/renderer/**/*",
+    "src-tauri/Cargo.toml",
+    "src-tauri/Cargo.lock",
+    "src-tauri/build.rs",
+    "src-tauri/tauri.conf.json",
+    "src-tauri/capabilities/**/*",
+    "src-tauri/icons/32x32.png",
+    "src-tauri/icons/128x128.png",
+    "src-tauri/icons/128x128@2x.png",
+    "src-tauri/icons/icon.png",
+    "src-tauri/icons/icon.icns",
+    "src-tauri/icons/icon.ico",
+    "src-tauri/src/**/*"
+  ],
+  "publishConfig": {
+    "access": "public"
+  },
+  "scripts": {
+    "start": "tauri dev",
+    "dev": "tauri dev",
+    "check": "node --check src/renderer/app.js && cargo check --manifest-path src-tauri/Cargo.toml",
+    "package:mac": "tauri build --bundles app",
+    "dist:mac": "tauri build --bundles dmg"
+  },
+  "devDependencies": {
+    "@tauri-apps/cli": "^2.11.2"
+  }
+}
